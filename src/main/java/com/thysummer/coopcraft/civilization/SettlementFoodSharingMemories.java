@@ -57,6 +57,22 @@ final class SettlementFoodSharingMemories {
 			.map(Delivery::giver).distinct().limit(MAX_VISIBLE).toList();
 	}
 
+	/** Reorder only the existing local scan budget; memory never makes a recipient eligible.
+	 * Critical hunger keeps precedence, and ties retain the world's encounter order. */
+	static <T> List<T> prioritizeRecipients(SettlementSavedData data, Settlement camp, UUID giver,
+		List<T> nearby, java.util.function.Function<T, UUID> residentId) {
+		List<T> bounded = nearby.stream().limit(16).toList();
+		List<UUID> benefactors = rememberedGivers(data, camp, giver);
+		if (benefactors.isEmpty()) return bounded;
+		return bounded.stream().sorted(java.util.Comparator.comparingInt(candidate -> {
+			UUID id = residentId.apply(candidate);
+			if (!data.isMember(camp, id)) return 2;
+			// Matches the existing physical emergency-foraging threshold.
+			if (data.needsOf(camp, id).satiety() < 20) return 0;
+			return benefactors.contains(id) ? 1 : 2;
+		})).toList();
+	}
+
 	static List<Component> inspect(SettlementSavedData data, Settlement camp, UUID resident) {
 		return data.foodSharingMemoriesOf(camp, resident).stream().map(entry -> (Component) Component.translatable(
 			"coopcraft.interaction.food_sharing.memory", entry.gameTime(), Component.literal(entry.giverName()),

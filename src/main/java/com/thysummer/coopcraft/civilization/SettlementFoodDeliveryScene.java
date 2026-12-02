@@ -48,7 +48,8 @@ final class SettlementFoodDeliveryScene {
 		long now = level.getGameTime(); var registry = data.foodDeliveryReservations();
 		if (!registry.attempt(giver.getUUID(), now) || data.foodSharingSessions().find(giver.getUUID(), now) != null) return null;
 		int checked = 0;
-		for (Villager recipient : level.getEntitiesOfClass(Villager.class, giver.getBoundingBox().inflate(8, 0, 8))) {
+		for (Villager recipient : SettlementFoodSharingMemories.prioritizeRecipients(data, camp, giver.getUUID(),
+			level.getEntitiesOfClass(Villager.class, giver.getBoundingBox().inflate(8, 0, 8)), Villager::getUUID)) {
 			if (++checked > 16) break;
 			if (recipient == giver || !registry.attempt(recipient.getUUID(), now)
 				|| data.foodSharingSessions().find(recipient.getUUID(), now) != null
