@@ -158,6 +158,51 @@ class SettlementBridgeRepairTest {
 		assertEquals(List.of(BANK), SettlementFoodDeliveryRoute.findTo(BANK, BANK, world));
 	}
 
+	@Test void bridgeWatchIsExplicitAndSurvivesReloadWithoutDuplicatingJobsOrTakingMaterials() {
+		var f = new Fixture();
+		assertFalse(SettlementBridgeWatch.trySchedule(f.data, f.camp, f.world, () -> WORKER));
+		assertEquals("bridge_changed", SettlementBridgeWatch.register(f.data, f.camp, GAP, BANK, OTHER, f.world));
+		f.world.changes.put(GAP, Blocks.OAK_PLANKS.defaultBlockState());
+		f.world.protectedCell = GAP;
+		assertEquals("protected_area", SettlementBridgeWatch.register(f.data, f.camp, GAP, BANK, OTHER, f.world));
+		f.world.protectedCell = null;
+		assertEquals("created", SettlementBridgeWatch.register(f.data, f.camp, GAP, BANK, OTHER, f.world));
+		f.reload();
+		assertEquals(GAP, f.data.bridgeWatch(f.camp).target());
+		assertFalse(SettlementBridgeWatch.trySchedule(f.data, f.camp, f.world, () -> fail("Intact bridge")));
+		f.world.changes.put(GAP, Blocks.CHEST.defaultBlockState());
+		assertFalse(SettlementBridgeWatch.trySchedule(f.data, f.camp, f.world, () -> fail("Player block")));
+		f.world.changes.remove(GAP);
+		f.world.unavailable = BANK.above();
+		assertFalse(SettlementBridgeWatch.trySchedule(f.data, f.camp, f.world, () -> fail("Unloaded bank")));
+		f.world.unavailable = null;
+		assertTrue(SettlementBridgeWatch.trySchedule(f.data, f.camp, f.world, () -> WORKER));
+		var job = f.job();
+		assertEquals(1, f.store.countItem(Items.OAK_PLANKS));
+		assertTrue(f.pickup(WORKER, f.bag));
+		f.reload();
+		assertEquals(job, f.job());
+		assertTrue(f.data.bridgeWatch(f.camp).owns(job));
+		assertFalse(SettlementBridgeWatch.trySchedule(f.data, f.camp, f.world, () -> fail("Already active")));
+		assertTrue(f.data.removeBridgeWatch(f.camp));
+		assertTrue(f.data.getConstructionJob(f.camp).isEmpty());
+		assertEquals(1, ConstructionSupply.returnUnused(f.bag, f.store, DIMENSION, f.camp.id(), WORKER, null, () -> true));
+		f.reload();
+		assertNull(f.data.bridgeWatch(f.camp));
+		assertFalse(SettlementBridgeWatch.trySchedule(f.data, f.camp, f.world, () -> fail("Revoked")));
+	}
+
+	@Test void removingWatchDoesNotCancelManualRepair() {
+		var f = new Fixture();
+		f.world.changes.put(GAP, Blocks.OAK_PLANKS.defaultBlockState());
+		assertEquals("created", SettlementBridgeWatch.register(f.data, f.camp, GAP, BANK, OTHER, f.world));
+		f.world.changes.remove(GAP);
+		assertEquals("created", f.request());
+		var job = f.job();
+		assertTrue(f.data.removeBridgeWatch(f.camp));
+		assertEquals(job, f.job());
+	}
+
 	@Test void realPlayerCommandGrammarRequiresOperatorForRepairAndCancellation() throws Exception {
 		var dispatcher = new CommandDispatcher<Integer>();
 		dispatcher.register(SettlementCommands.commandTree(p -> p >= 2, (ctx, action, operation) -> {
@@ -166,7 +211,8 @@ class SettlementBridgeRepairTest {
 			return 1;
 		}));
 		assertEquals(1, dispatcher.execute("coop settlement bridge", 0));
-		for (String command : List.of("coop settlement bridge repair 3 64 0", "coop settlement bridge cancel")) {
+		for (String command : List.of("coop settlement bridge repair 3 64 0", "coop settlement bridge cancel",
+			"coop settlement bridge watch 3 64 0", "coop settlement bridge unwatch")) {
 			assertThrows(CommandSyntaxException.class, () -> dispatcher.execute(command, 0));
 			assertEquals(1, dispatcher.execute(command, 2));
 		}

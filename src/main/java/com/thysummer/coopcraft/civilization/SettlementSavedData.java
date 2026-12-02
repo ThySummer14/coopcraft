@@ -61,6 +61,7 @@ public final class SettlementSavedData extends SavedData {
 	private final Map<UUID, Set<BlockPos>> resourceSites = new LinkedHashMap<>();
 	private final Map<UUID, BlockPos> craftingStations = new LinkedHashMap<>();
 	private final Map<UUID, ConstructionJob> constructionJobs = new LinkedHashMap<>();
+	private final Map<UUID, SettlementBridgeWatch.Site> bridgeWatches = new LinkedHashMap<>();
 	private final Map<UUID, Set<BlockPos>> housingBeds = new LinkedHashMap<>();
 	private final Map<UUID, BlockPos> grindingStations = new LinkedHashMap<>();
 	private final Map<UUID, BlockPos> smeltingStations = new LinkedHashMap<>();
@@ -753,6 +754,32 @@ public final class SettlementSavedData extends SavedData {
 		setDirty();
 	}
 
+	SettlementBridgeWatch.Site bridgeWatch(Settlement camp) {
+		return canonicalSettlement(camp) ? bridgeWatches.get(camp.id()) : null;
+	}
+
+	boolean addBridgeWatch(Settlement camp, SettlementBridgeWatch.Site site) {
+		if (!canonicalSettlement(camp) || bridgeWatches.containsKey(camp.id())
+			|| bridgeWatches.values().stream().anyMatch(other -> other.target().equals(site.target()))) return false;
+		bridgeWatches.put(camp.id(), site);
+		setDirty();
+		return true;
+	}
+
+	void recordBridgeWatchJob(Settlement camp, SettlementBridgeWatch.Site site, UUID jobId) {
+		if (canonicalSettlement(camp)
+			&& bridgeWatches.replace(camp.id(), site, new SettlementBridgeWatch.Site(site.target(), site.bank(), jobId))) setDirty();
+	}
+
+	boolean removeBridgeWatch(Settlement camp) {
+		if (!canonicalSettlement(camp)) return false;
+		var site = bridgeWatches.remove(camp.id());
+		if (site == null) return false;
+		if (site.owns(constructionJobs.get(camp.id()))) cancelConstruction(camp);
+		setDirty();
+		return true;
+	}
+
 	public Optional<ConstructionJob> getConstructionJob(Settlement settlement) {
 		return Optional.ofNullable(constructionJobs.get(settlement.id()));
 	}
@@ -1092,6 +1119,14 @@ public final class SettlementSavedData extends SavedData {
 			constructionList.add(constructionTag);
 		}
 		tag.put("ConstructionJobs", constructionList);
+		ListTag watchList = new ListTag();
+		for (var entry : bridgeWatches.entrySet()) {
+			CompoundTag watchTag = entry.getValue().save();
+			watchTag.putUUID("SettlementId", entry.getKey());
+			watchList.add(watchTag);
+		}
+		if (!watchList.isEmpty()) tag.put("BridgeWatches", watchList);
+		else tag.remove("BridgeWatches");
 
 		ListTag bedList = new ListTag();
 		for (Map.Entry<UUID, Set<BlockPos>> entry : housingBeds.entrySet()) {
@@ -1287,6 +1322,17 @@ public final class SettlementSavedData extends SavedData {
 			data.craftingStations.put(stationTag.getUUID("SettlementId"), BlockPos.of(stationTag.getLong("Position")));
 		}
 
+		ListTag watchList = tag.getList("BridgeWatches", Tag.TAG_COMPOUND);
+		for (int i = 0; i < watchList.size(); i++) {
+			CompoundTag watchTag = watchList.getCompound(i);
+			if (!watchTag.hasUUID("SettlementId")) continue;
+			Settlement camp = data.settlementById(watchTag.getUUID("SettlementId"));
+			var site = SettlementBridgeWatch.Site.load(watchTag);
+			if (camp == null || site == null || !SettlementBridgeWatch.validPosition(camp, site)) continue;
+			if (data.bridgeWatches.containsKey(camp.id())
+				|| data.bridgeWatches.values().stream().anyMatch(other -> other.target().equals(site.target()))) continue;
+			data.bridgeWatches.put(camp.id(), site);
+		}
 		ListTag constructionList = tag.getList("ConstructionJobs", ListTag.TAG_COMPOUND);
 		for (int i = 0; i < constructionList.size(); i++) {
 			CompoundTag constructionTag = constructionList.getCompound(i);

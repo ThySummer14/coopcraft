@@ -28,6 +28,7 @@ public final class SettlementCoordination {
 	}
 
 	public static void tick(ServerLevel level, SettlementSavedData data, Settlement settlement) {
+		SettlementBridgeWatch.tick(level, data, settlement);
 		SettlementSimulationState state = data.simulationOf(settlement).orElse(null);
 		if (state == null) {
 			return;

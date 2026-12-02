@@ -56,6 +56,15 @@ final class SettlementBridgeRepair {
 	}
 
 	static ConstructionPairReadiness.Result inspect(ConstructionJob job, ConstructionPlan plan, ConstructionStepReadiness.Probe probe) {
+		return inspectSite(job, plan, probe, false);
+	}
+
+	static ConstructionPairReadiness.Result inspectIntact(ConstructionJob job, ConstructionPlan plan, ConstructionStepReadiness.Probe probe) {
+		return inspectSite(job, plan, probe, true);
+	}
+
+	private static ConstructionPairReadiness.Result inspectSite(ConstructionJob job, ConstructionPlan plan,
+		ConstructionStepReadiness.Probe probe, boolean intact) {
 		BlockPos gap = job.origin().offset(plan.instructions().getFirst().offset());
 		if (job.assignedWorker() == null || !plan.equals(plan(job.blueprintId()))) return blocked(gap, "bridge_invalid_job");
 		BlockPos standing = stand(job);
@@ -68,7 +77,8 @@ final class SettlementBridgeRepair {
 			if (!probe.inBounds(p) || !probe.ticking(p)) return blocked(p, "bridge_unavailable");
 			if (probe.modificationBlocked(p.getX(), p.getZ(), p.getX(), p.getZ())) return blocked(p, "protected_area");
 		}
-		if (!probe.state(gap).isAir()) return blocked(gap, "target_occupied");
+		if (intact ? !probe.state(gap).is(Blocks.OAK_PLANKS) : !probe.state(gap).isAir())
+			return blocked(gap, intact ? "bridge_changed" : "target_occupied");
 		if (!probe.state(gap.relative(direction)).is(Blocks.OAK_PLANKS)
 			|| !probe.state(gap.relative(direction.getOpposite())).is(Blocks.OAK_PLANKS)
 			|| !(probe.state(gap.below()).isAir() || probe.state(gap.below()).is(Blocks.WATER))) return blocked(gap, "bridge_changed");

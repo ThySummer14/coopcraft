@@ -21,6 +21,8 @@ final class SettlementBridgeRepairCommands {
 		var current = data.getConstructionJob(camp).orElse(null);
 		if (operation.isEmpty()) {
 			send(source, "help");
+			var watch = data.bridgeWatch(camp);
+			if (watch != null) send(source, "watched", watch.target().toShortString(), watch.bank().toShortString());
 			if (current != null && SettlementBridgeRepair.isRepair(current.blueprintId())) {
 				var plan = BlueprintManager.get(current.blueprintId());
 				var status = ConstructionStepReadiness.inspect(current, plan, SettlementBridgeRepair.siteProbe(level, data), true);
@@ -30,14 +32,34 @@ final class SettlementBridgeRepairCommands {
 			} else send(source, current == null ? "none" : "busy");
 			return 1;
 		}
+		if (operation.equals("unwatch")) {
+			if (!data.removeBridgeWatch(camp)) return fail(source, "no_watch");
+			SettlementCoordination.requestReplan(data, camp);
+			send(source, "unwatched"); return 1;
+		}
 		if (operation.equals("cancel")) {
 			if (current == null || !SettlementBridgeRepair.isRepair(current.blueprintId())) return fail(source, "none");
-			data.cancelConstruction(camp); SettlementCoordination.requestReplan(data, camp);
+			var watch = data.bridgeWatch(camp);
+			boolean automatic = watch != null && watch.owns(current);
+			if (automatic) data.removeBridgeWatch(camp);
+			else data.cancelConstruction(camp);
+			SettlementCoordination.requestReplan(data, camp);
+			if (automatic) send(source, "unwatched");
 			send(source, "cancelled"); return 1;
 		}
-		if (!operation.equals("repair")) return 0;
+		if (!operation.equals("repair") && !operation.equals("watch")) return 0;
 		var gap = new BlockPos(IntegerArgumentType.getInteger(context, "x"), IntegerArgumentType.getInteger(context, "y"), IntegerArgumentType.getInteger(context, "z"));
 		var standing = player.blockPosition();
+		if (operation.equals("watch")) {
+			if (SettlementSimulationService.isSurvivalEnabled(data, camp)) return fail(source, "physical_mode");
+			String result = SettlementBridgeWatch.register(data, camp, gap, standing, player.getUUID(),
+				SettlementBridgeRepair.siteProbe(level, data));
+			if (result.equals("watch_exists") || result.equals("invalid_target")) return fail(source, result);
+			if (!result.equals("created")) {
+				source.sendFailure(Component.translatable("coopcraft.interaction.blocker.construction_" + result)); return 0;
+			}
+			send(source, "watched", gap.toShortString(), standing.toShortString()); return 1;
+		}
 		if (current != null) {
 			var duplicate = SettlementBridgeRepair.proposed(gap, standing, player.getUUID());
 			if (duplicate != null && current.blueprintId().equals(duplicate.blueprintId()) && current.origin().equals(duplicate.origin())) {
