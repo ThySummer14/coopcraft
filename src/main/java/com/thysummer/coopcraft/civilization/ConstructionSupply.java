@@ -85,7 +85,7 @@ public final class ConstructionSupply {
 	public static boolean matches(ItemStack stack, ResourceLocation dimension, UUID camp, UUID actor,
 		ConstructionJob job, ConstructionInstruction instruction) {
 		Stamp stamp = read(stack);
-		return paid(job, instruction) && origin(stamp, dimension, camp, actor) && current(stamp, job)
+		return paid(job, instruction) && job.permitsWorker(actor) && origin(stamp, dimension, camp, actor) && current(stamp, job)
 			&& stack.is(instruction.item());
 	}
 
@@ -129,7 +129,7 @@ public final class ConstructionSupply {
 	public static boolean pickup(Container store, Container bag, ResourceLocation dimension, UUID camp, UUID actor,
 		ConstructionJob job, ConstructionInstruction instruction, BooleanSupplier authorized) {
 		if (store == null || bag == null || store == bag || dimension == null || camp == null || actor == null
-			|| !paid(job, instruction) || authorized == null || !authorized.getAsBoolean() || hasAny(bag)) return false;
+			|| !paid(job, instruction) || !job.permitsWorker(actor) || authorized == null || !authorized.getAsBoolean() || hasAny(bag)) return false;
 		ItemStack preview = new ItemStack(instruction.item());
 		CustomData marker = mark(instruction.item(), dimension, camp, actor, job);
 		preview.set(DataComponents.CUSTOM_DATA, marker);

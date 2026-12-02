@@ -50,6 +50,10 @@ final class ConstructionStepReadiness {
 			if (!site.ready()) return new ConstructionPairReadiness.Result(site.position(),
 				site.reason().equals("protected_area") ? "protected_area" : "workshop_" + site.reason());
 		}
+		if (SettlementBridgeRepair.isRepair(plan.id())) {
+			var repair = SettlementBridgeRepair.inspect(job, plan, probe);
+			if (!repair.ready()) return repair;
+		}
 		var target = ConstructionPairReadiness.inspect(job, plan, probe, checkEntities);
 		if (!target.ready() || job.nextIndex() != plan.instructions().size() - 1) return target;
 		for (ConstructionInstruction part : plan.instructions()) {

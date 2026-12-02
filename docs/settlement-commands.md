@@ -884,3 +884,7 @@ status和materials会同时显示保存的施工步骤数、蓝图ID、下一位
 - `/coop settlement planting revoke <x> <y> <z>`：OP2撤销本营指定许可，不要求目标区块已加载或仍为空地。
 
 一次许可覆盖该格播种及成熟土豆采收复种，包括后来玩家种入的土豆；独立人工资源标记仍需单独取消。没有自动开垦，survival开启时不新播种。完整边界见[安全播种](surplus-potato-sowing.md)。
+
+## 单块桥板修补
+
+`/coop settlement bridge`查看；管理员站在安全岸边，使用`/coop settlement bridge repair <x> <y> <z>`指定三格外的桥板缺口；`/coop settlement bridge cancel`取消当前修补并保留已领实物供原村民退仓。仅默认实物模式，同营一名固定成人、一块普通橡木板、原地单步施工。站位布局、保护/重载边界和验收示例见[岸边补上一块桥板](bridge-board-repair.md)。

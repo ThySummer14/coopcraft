@@ -76,6 +76,14 @@ public final class SettlementCommands {
 					.executes(ctx -> handler.run(ctx, "observations", operation))));
 		}
 		settlement.then(observations);
+		settlement.then(LiteralArgumentBuilder.<S>literal("bridge")
+			.executes(ctx -> handler.run(ctx, "bridge", ""))
+			.then(LiteralArgumentBuilder.<S>literal("cancel").requires(admin).executes(ctx -> handler.run(ctx, "bridge", "cancel")))
+			.then(LiteralArgumentBuilder.<S>literal("repair").requires(admin)
+				.then(RequiredArgumentBuilder.<S, Integer>argument("x", IntegerArgumentType.integer())
+					.then(RequiredArgumentBuilder.<S, Integer>argument("y", IntegerArgumentType.integer())
+						.then(RequiredArgumentBuilder.<S, Integer>argument("z", IntegerArgumentType.integer())
+							.executes(ctx -> handler.run(ctx, "bridge", "repair")))))));
 		var planting = LiteralArgumentBuilder.<S>literal("planting")
 			.executes(ctx -> handler.run(ctx, "planting", ""));
 		for (String operation : List.of("mark", "revoke")) {
@@ -202,6 +210,7 @@ public final class SettlementCommands {
 		if (action.equals("cargo")) return SettlementCargoCommands.execute(source, option,
 			option.equals("recover") || option.equals("rescue") ? StringArgumentType.getString(context, "cargo_record") : "");
 		if (action.equals("teaching")) return SettlementTeachingCommands.execute(context, option);
+		if (action.equals("bridge")) return SettlementBridgeRepairCommands.execute(context, option);
 		if (action.equals("planting")) return SettlementSowingCommands.execute(context, option);
 		if (action.equals("shearing")) return SettlementShearingCommands.execute(context, option);
 		if (action.equals("foraging")) return SettlementForagingCommands.execute(context, option);

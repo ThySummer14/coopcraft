@@ -977,5 +977,22 @@
 	"coopcraft.mechanical_drill.status.protected": "The container or machine in front is protected",
 	"coopcraft.mechanical_drill.status.output_full": "Paused: no room in the rear container",
 	"block.coopcraft.conveyor_belt": "Item Conveyor",
-	"block.coopcraft.conveyor_belt.tooltip": "Moves items on its surface into the container ahead. Apply redstone power to brake."
+	"block.coopcraft.conveyor_belt.tooltip": "Moves items on its surface into the container ahead. Apply redstone power to brake.",
+	"coopcraft.command.settlement.bridge_help": "Bridge repair: stand on the bank and use /coop settlement bridge repair <x> <y> <z> for a gap three cardinal blocks away and one block below your feet; /coop settlement bridge shows status, cancel cancels.",
+	"coopcraft.command.settlement.bridge_status": "Board target %s; bank position %s; assigned worker %s; site check: %s.",
+	"coopcraft.command.settlement.bridge_created": "%s is assigned to repair one oak board at %s from bank position %s. Supply one ordinary oak plank in the stockpile.",
+	"coopcraft.command.settlement.bridge_unchanged": "This repair is already registered; its job and worker are unchanged.",
+	"coopcraft.command.settlement.bridge_busy": "The settlement already has a construction job; it will not be replaced.",
+	"coopcraft.command.settlement.bridge_none": "No bridge repair is active.",
+	"coopcraft.command.settlement.bridge_cancelled": "Repair cancelled. Any carried board remains with its worker and returns through the existing stockpile route when possible.",
+	"coopcraft.command.settlement.bridge_invalid_target": "Stand on a safe bank in the settlement: select a gap three cardinal blocks away, one below your feet, between existing oak planks.",
+	"coopcraft.command.settlement.bridge_player_unavailable": "Bridge changes require an online, present, non-spectating operator.",
+	"coopcraft.command.settlement.bridge_physical_mode": "One-board repair is available in the default physical mode; disable survival first.",
+	"coopcraft.command.settlement.bridge_stockpile": "A registered, loaded, available stockpile is required.",
+	"coopcraft.command.settlement.bridge_worker": "No eligible fed adult from this settlement is within 16 blocks; residents already carrying construction supplies must finish that delivery first.",
+	"coopcraft.interaction.blocker.construction_invalid_worker_id": "Assigned worker record is unreadable; paused",
+	"coopcraft.interaction.blocker.construction_bridge_invalid_job": "Repair worker missing or fixed one-board plan mismatched",
+	"coopcraft.interaction.blocker.construction_bridge_unavailable": "Bridge or bank is unloaded, inactive, or out of bounds",
+	"coopcraft.interaction.blocker.construction_bridge_changed": "Existing bridge boards or the space below the gap changed",
+	"coopcraft.interaction.blocker.construction_bridge_unsafe_bank": "Bank requires safe solid 3×3 ground and two blocks of clear headroom"
 }

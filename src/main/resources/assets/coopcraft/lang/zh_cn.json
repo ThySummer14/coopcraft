@@ -977,5 +977,22 @@
 	"coopcraft.mechanical_drill.status.protected": "前方的容器或机械受到保护",
 	"coopcraft.mechanical_drill.status.output_full": "后方容器空间不足，已暂停",
 	"block.coopcraft.conveyor_belt": "物品传送带",
-	"block.coopcraft.conveyor_belt.tooltip": "运输带面上的物品并送入前方容器；红石信号可刹停。"
+	"block.coopcraft.conveyor_belt.tooltip": "运输带面上的物品并送入前方容器；红石信号可刹停。",
+	"coopcraft.command.settlement.bridge_help": "修桥：站在岸上，使用 /coop settlement bridge repair <x> <y> <z> 选择水平正前/后/左/右三格、脚下低一格的桥板缺口；/coop settlement bridge 查看，cancel 取消。",
+	"coopcraft.command.settlement.bridge_status": "补板目标 %s；岸边站位 %s；施工者 %s；现场检查：%s。",
+	"coopcraft.command.settlement.bridge_created": "已由 %s 负责补上 %s 的一块橡木板，岸边站位 %s。请在公仓备好一块普通橡木板。",
+	"coopcraft.command.settlement.bridge_unchanged": "这处补板已登记，保留原任务和施工者，不重复领料。",
+	"coopcraft.command.settlement.bridge_busy": "聚落已有施工任务；不会替换现有工程。",
+	"coopcraft.command.settlement.bridge_none": "当前没有桥板修补任务。",
+	"coopcraft.command.settlement.bridge_cancelled": "已取消补板。已领的木板保留在原村民背包，能回到有效公仓时按原流程退料。",
+	"coopcraft.command.settlement.bridge_invalid_target": "请站在营地内安全岸边：缺口须在水平轴向三格外、比脚低一格。缺口两侧须已有橡木板。",
+	"coopcraft.command.settlement.bridge_player_unavailable": "修桥操作需要实际在场、在线且非旁观的管理员玩家。",
+	"coopcraft.command.settlement.bridge_physical_mode": "单块补板入口仅用于默认实物模式，请先关闭 survival。",
+	"coopcraft.command.settlement.bridge_stockpile": "需要已登记、已加载且可用的公仓。",
+	"coopcraft.command.settlement.bridge_worker": "附近16格内没有可指定的同营、未饥饿成年村民；已有施工货物者先完成原运输。",
+	"coopcraft.interaction.blocker.construction_invalid_worker_id": "施工者记录不可读取，已暂停",
+	"coopcraft.interaction.blocker.construction_bridge_invalid_job": "修桥任务缺少施工者或单块图纸不匹配",
+	"coopcraft.interaction.blocker.construction_bridge_unavailable": "桥口或岸边未加载、未活动或越界",
+	"coopcraft.interaction.blocker.construction_bridge_changed": "原桥板或桥下空缺已变化",
+	"coopcraft.interaction.blocker.construction_bridge_unsafe_bank": "岸边需要3×3坚实安全地面及两格净空"
 }

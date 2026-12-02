@@ -112,6 +112,8 @@ class ConstructionSupplyGoalWiringTest {
 		assertEquals(8, supply.getArguments().size());
 		var authority = assertInstanceOf(LambdaExpressionTree.class, supply.getArguments().get(6));
 		assertEquals("supplyWorkerReady(level,data,settlement,villager)"
+			+ "&&current.permitsWorker(villager.getUUID())"
+			+ "&&(!SettlementBridgeRepair.isRepair(current.blueprintId())||SettlementBridgeRepair.atStand(current,villager))"
 			+ "&&data.getConstructionJob(settlement).filter(current::equals).isPresent()"
 			+ "&&current.compatibilityBlocker(BlueprintManager.get(current.blueprintId())).equals(\"ready\")"
 			+ "&&villager.distanceToSqr(target.position().getCenter())<=ConstructionApproach.REACH_SQUARED"

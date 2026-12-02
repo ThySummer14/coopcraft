@@ -109,7 +109,7 @@ public final class SettlementCoordination {
 				state.careForCaregiver(id)
 					.filter(assignment -> assignment.day() == day && !assignment.completed()).isPresent(),
 				SettlementForaging.canForage(data, settlement),
-				constructionAvailable
+				constructionAvailable && (job == null || job.permitsWorker(id))
 			));
 		}
 		CoordinationPlan planned = CoordinationPlanner.plan(day, residents, food, shelter, oldReservations);

@@ -30,7 +30,8 @@ public final class BlueprintManager extends SimpleJsonResourceReloadListener imp
 	}
 
 	public static ConstructionPlan get(ResourceLocation id) {
-		return plans.get(id);
+		ConstructionPlan repair = SettlementBridgeRepair.plan(id);
+		return repair == null ? plans.get(id) : repair;
 	}
 
 	@Override

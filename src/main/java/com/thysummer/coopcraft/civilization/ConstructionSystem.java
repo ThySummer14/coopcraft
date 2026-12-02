@@ -40,6 +40,7 @@ public final class ConstructionSystem {
 			}
 		}
 
+		if (worker != null && !job.permitsWorker(worker.getUUID())) return Optional.empty();
 		// Never reinterpret an old index against a changed or unverified plan.
 		ConstructionPlan plan = BlueprintManager.get(job.blueprintId());
 		if (!job.compatibilityBlocker(plan).equals("ready")) {
@@ -150,11 +151,14 @@ public final class ConstructionSystem {
 			|| !current.origin().offset(target.instruction().offset()).equals(target.position())) {
 			return false;
 		}
+		if (villager == null || !current.permitsWorker(villager.getUUID())) return false;
 		ConstructionInstruction instruction = target.instruction();
 		java.util.function.BooleanSupplier modificationAllowed =
 			() -> !ConstructionProtection.isBlocked(plan, current.origin(),
 				(minX, minZ, maxX, maxZ) -> modificationBlocked(level, data, minX, minZ, maxX, maxZ));
 		if (!modificationAllowed.getAsBoolean()) return false;
+		if (SettlementBridgeRepair.isRepair(current.blueprintId())
+			&& !SettlementBridgeRepair.atStand(current, villager)) return false;
 		if (instruction.consume() && ConstructionSupply.supported(instruction.item())
 			&& !supplyWorkerReady(level, data, settlement, villager)) return false;
 		// Re-read pair and completion-bed state even when the work claim was valid earlier.
@@ -165,6 +169,8 @@ public final class ConstructionSystem {
 				return ConstructionSupply.place(villager.getInventory(), level.dimension().location(), settlement.id(),
 					villager.getUUID(), current, instruction,
 					() -> supplyWorkerReady(level, data, settlement, villager)
+						&& current.permitsWorker(villager.getUUID())
+						&& (!SettlementBridgeRepair.isRepair(current.blueprintId()) || SettlementBridgeRepair.atStand(current, villager))
 						&& data.getConstructionJob(settlement).filter(current::equals).isPresent()
 						&& current.compatibilityBlocker(BlueprintManager.get(current.blueprintId())).equals("ready")
 						&& villager.distanceToSqr(target.position().getCenter()) <= ConstructionApproach.REACH_SQUARED

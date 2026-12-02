@@ -98,6 +98,8 @@ public class VillagerWorkGoal extends Goal {
 	private BlockPos shearingPathTarget;
 	private int shearingPathAge;
 	private ConstructionSystem.BuildTarget currentBuildTarget;
+	private SettlementBridgeRepair.Approach bridgeApproach;
+	private final SettlementCargoApproach.Cooldown bridgeCooldown = new SettlementCargoApproach.Cooldown();
 	private SettlementMaterialCrafting.Recipe currentMaterialRecipe;
 	private SettlementStarterCrafting.Ticket currentStarterCraft;
 	private SettlementWorkbenchCrafting.Ticket workbenchTicket;
@@ -327,6 +329,11 @@ public class VillagerWorkGoal extends Goal {
 					);
 					if (buildTarget.isPresent()) {
 						currentBuildTarget = buildTarget.get();
+						if (SettlementBridgeRepair.isRepair(currentBuildTarget.job().blueprintId()) && !hasCurrentSupply()) {
+							if (supplyCooldown.ready(level.getGameTime()) && !ConstructionSupply.hasAny(villager.getInventory())
+								&& prepareBuildSupply(false)) return true;
+							currentBuildTarget = null; return false;
+						}
 						action = Action.BUILD;
 						target = currentBuildTarget.position();
 						workReservation = SettlementCoordination.begin(level, settlementData(), settlement, villager.getUUID());
@@ -462,6 +469,8 @@ public class VillagerWorkGoal extends Goal {
 
 	@Override
 	public void stop() {
+		if (bridgeApproach != null) bridgeCooldown.defer(villager.level().getGameTime());
+		bridgeApproach = null;
 		cancelFoodSharing();
 		cancelPersonalMeal();
 		cancelScouting();
@@ -2335,6 +2344,14 @@ public class VillagerWorkGoal extends Goal {
 	private boolean navigateToTarget() {
 		if (target == null) {
 			return false;
+		}
+		if (action == Action.BUILD && currentBuildTarget != null && SettlementBridgeRepair.isRepair(currentBuildTarget.job().blueprintId())) {
+			if (!isTargetValid() || !bridgeCooldown.ready(villager.level().getGameTime())) { stop(); return false; }
+			if (bridgeApproach == null) bridgeApproach = new SettlementBridgeRepair.Approach(villager, settlementData(), settlement, currentBuildTarget.job());
+			int state = bridgeApproach.tick();
+			if (state < 0) { stop(); return false; }
+			if (state > 0) villager.getLookControl().setLookAt(target.getCenter());
+			return state > 0;
 		}
 		if (action == Action.GATHER && !isTargetValid()) { stop(); return false; }
 		if ((action == Action.FORAGE || action == Action.HARVEST_CROP || materialTicket != null)
