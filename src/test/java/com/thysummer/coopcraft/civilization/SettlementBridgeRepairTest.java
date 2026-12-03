@@ -192,6 +192,27 @@ class SettlementBridgeRepairTest {
 		assertFalse(SettlementBridgeWatch.trySchedule(f.data, f.camp, f.world, () -> fail("Revoked")));
 	}
 
+	@Test void automaticRepairSkipsCloserWorkerWithNoSpaceForMarkedBoard() {
+		var f = new Fixture();
+		f.world.changes.put(GAP, Blocks.OAK_PLANKS.defaultBlockState());
+		assertEquals("created", SettlementBridgeWatch.register(f.data, f.camp, GAP, BANK, WORKER, f.world));
+		f.world.changes.remove(GAP);
+		var near = new SimpleContainer(2);
+		near.setItem(0, new ItemStack(Items.OAK_PLANKS));
+		near.setItem(1, new ItemStack(Items.OAK_PLANKS));
+		var farther = new SimpleContainer(2);
+		farther.setItem(0, new ItemStack(Items.OAK_PLANKS));
+		record Candidate(UUID id, int distance, SimpleContainer bag) {}
+		var candidates = List.of(new Candidate(OTHER, 8, farther), new Candidate(WORKER, 4, near));
+		assertTrue(SettlementBridgeWatch.trySchedule(f.data, f.camp, f.world, () ->
+			SettlementBridgeWatch.chooseWorker(candidates.stream(), Candidate::bag,
+				java.util.Comparator.comparingInt(Candidate::distance), Candidate::id)));
+		assertEquals(OTHER, f.job().assignedWorker());
+		assertEquals(1, f.store.countItem(Items.OAK_PLANKS));
+		assertEquals(2, near.countItem(Items.OAK_PLANKS));
+		assertEquals(1, farther.countItem(Items.OAK_PLANKS));
+	}
+
 	@Test void removingWatchDoesNotCancelManualRepair() {
 		var f = new Fixture();
 		f.world.changes.put(GAP, Blocks.OAK_PLANKS.defaultBlockState());

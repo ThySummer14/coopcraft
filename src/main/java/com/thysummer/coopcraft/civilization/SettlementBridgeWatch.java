@@ -3,11 +3,14 @@ package com.thysummer.coopcraft.civilization;
 import java.util.Comparator;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
@@ -98,12 +101,27 @@ final class SettlementBridgeWatch {
 			|| bank.getCenter().distanceToSqr(stockpile.getCenter()) > 100.0
 			|| ConstructionSupply.countAvailable(SettlementStockpile.getStockpile(level, data, camp), Items.OAK_PLANKS) == 0) return null;
 		var point = bank.getCenter();
-		return level.getEntitiesOfClass(Villager.class, new AABB(bank).inflate(16)).stream()
+		var eligible = level.getEntitiesOfClass(Villager.class, new AABB(bank).inflate(16)).stream()
 			.filter(v -> v.isAlive() && !v.isRemoved() && !v.isBaby() && !v.isSleeping() && !v.isTrading() && !v.isNoAi() && !v.isPassenger())
 			.filter(v -> v.distanceToSqr(point) <= 256 && data.isMember(camp, v.getUUID()) && level.isPositionEntityTicking(v.blockPosition())
-				&& data.needsOf(camp, v.getUUID()).satiety() > SettlementNeeds.HUNGRY_AT && !ConstructionSupply.hasAny(v.getInventory()))
-			.filter(v -> SettlementMembershipClaims.belongsTo(SettlementMembershipClaims.resolve(level, v.getUUID()), level.dimension(), data, camp))
-			.min(Comparator.comparingDouble((Villager v) -> v.distanceToSqr(point)).thenComparing(v -> v.getUUID().toString()))
-			.map(Villager::getUUID).orElse(null);
+				&& data.needsOf(camp, v.getUUID()).satiety() > SettlementNeeds.HUNGRY_AT)
+			.filter(v -> SettlementMembershipClaims.belongsTo(SettlementMembershipClaims.resolve(level, v.getUUID()), level.dimension(), data, camp));
+		return chooseWorker(eligible, Villager::getInventory,
+			Comparator.comparingDouble((Villager v) -> v.distanceToSqr(point)).thenComparing(v -> v.getUUID().toString()),
+			Villager::getUUID);
+	}
+
+	static <T> UUID chooseWorker(Stream<T> eligible, Function<T, Container> inventory, Comparator<T> order, Function<T, UUID> id) {
+		return eligible.filter(candidate -> canCarryBoard(inventory.apply(candidate)))
+			.min(order).map(id).orElse(null);
+	}
+
+	private static boolean canCarryBoard(Container bag) {
+		if (ConstructionSupply.hasAny(bag)) return false;
+		// A marked board cannot stack with ordinary boards; it needs its own slot in a villager's inventory.
+		for (int slot = 0; slot < bag.getContainerSize(); slot++) {
+			if (bag.getItem(slot).isEmpty()) return true;
+		}
+		return false;
 	}
 }
